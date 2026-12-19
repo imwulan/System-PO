@@ -43,3 +43,4 @@ Keterbatasan yang diketahui:
 - `supabase/schema.sql`, `docs/`, `.interface-design/system.md` (sistem desain)
 
 Panduan: `docs/panduan-pengguna.md`. Aktivasi Supabase/notifikasi/deploy: `docs/integrasi.md`. Hasil uji: `docs/hasil-uji.md`. Catatan perubahan untuk tim/logbook: `docs/perubahan-berdasarkan-review-umkm.md`.
+DEPLOY ULANG
