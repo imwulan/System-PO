@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+/* Token "buku nota warung". Lihat .interface-design/system.md */
+@theme {
+  --color-paper: #f6efe3;
+  --color-card: #fffbf3;
+  --color-sunk: #efe6d6;
+  --color-ink: #2b2420;
+  --color-ink2: #5a4c40;
+  --color-ink3: #6f5f52;
+  --color-line: rgba(43, 36, 32, 0.14);
+  --color-line-strong: rgba(43, 36, 32, 0.28);
+  --color-ember: #c4410a;
+  --color-ember-dark: #a63708;
+  --color-ember-soft: #fbe3d6;
+  --color-ember-ink: #7a3009;
+  --color-leaf: #4d6b3a;
+  --color-leaf-soft: #e3ebd9;
+  --color-leaf-ink: #2f4a20;
+  --color-amber-soft: #fbebc4;
+  --color-amber-ink: #5e4200;
+  --color-biru-garis: rgba(52, 84, 122, 0.16);
+  --color-margin: rgba(176, 48, 32, 0.45);
+  --radius-nota: 3px;
+}
+
+@theme inline {
+  --font-sans: var(--f-isi), system-ui, sans-serif;
+  --font-judul: var(--f-judul), Georgia, serif;
+  --font-tulis: var(--f-tulis), cursive;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  /* serat kertas: derau SVG sangat tipis */
+  background: var(--color-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .27  0 0 0 0 .18  0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+/* Zilla Slab bawaannya angka gaya lama (naik-turun); jam harus sejajar supaya terbaca sekilas. */
+.font-judul {
+  font-variant-numeric: lining-nums;
+}
+.font-judul.tabular {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
+}
+
+/* Lembar nota: sudut hampir tajam, tanpa bayangan; tepi bawah bergerigi seperti disobek. */
+.nota {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-nota);
+}
+.sobek {
+  position: relative;
+}
+.sobek::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto 0;
+  height: 6px;
+  background: linear-gradient(-45deg, transparent 4px, var(--color-card) 0) 0 0 / 9px 6px repeat-x,
+    linear-gradient(45deg, transparent 4px, var(--color-card) 0) 0 0 / 9px 6px repeat-x;
+}
+/* Halaman buku tulis: garis biru dan garis margin merah. */
+.buku {
+  --baris: 30px;
+  background: linear-gradient(90deg, transparent 26px, var(--color-margin) 26px 27px, transparent 27px),
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--baris) - 1px), var(--color-biru-garis) calc(var(--baris) - 1px) var(--baris)),
+    var(--color-card);
+}
+/* Titik-titik penuntun di daftar: "sate besar ...... 120" */
+.titik {
+  flex: 1;
+  min-width: 12px;
+  border-bottom: 2px dotted var(--color-line-strong);
+  transform: translateY(-4px);
+}
+/* Stempel tinta miring. Warna mengikuti teks. */
+.stempel {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  padding: 0 7px;
+  font-family: var(--font-judul);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  opacity: 0.88;
+  mask-image: radial-gradient(circle at 30% 60%, rgba(0, 0, 0, 0.65) 0 12%, #000 30%), linear-gradient(#000, #000);
+}
+@keyframes tulis-muat {
+  to {
+    background-position: -200% 0;
+  }
+}
+.muat {
+  background: linear-gradient(90deg, var(--color-sunk) 40%, var(--color-card) 50%, var(--color-sunk) 60%) 0 0 / 200% 100%;
+  animation: tulis-muat 1.4s linear infinite;
+  border-radius: 2px;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.sheet-in {
+  animation: sheet-up 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in,
+  .muat {
+    animation: none;
+  }
+}
