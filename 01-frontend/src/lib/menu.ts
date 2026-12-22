@@ -1,13 +1,16 @@
 import type { Kind, Ukuran, Wadah } from "./types";
 
 /** Harga satuan. */
-export const HARGA = { SB: 1800, SK: 1200, L: 2000 } as const;
+export const HARGA = { SB: 1800, SK: 1200, SBT: 2000, SKT: 1400, L: 2000 } as const;
 
 export const NAMA_KIND: Record<Kind, string> = {
   SB: "Sate besar",
   SK: "Sate kecil",
+  SBT: "Sate besar tanpa kulit",
+  SKT: "Sate kecil tanpa kulit",
   L: "Lontong",
   SL: "Sate lontong",
+  LAIN: "Menu lain",
 };
 
 export interface SlPreset {

@@ -8,6 +8,8 @@ export const MSG = {
   qty: "Jumlah harus bilangan bulat lebih dari 0",
   nominal: "Nominal harus lebih dari 0",
   slIsi: "Isi per porsi tidak boleh negatif dan tidak boleh kosong semua",
+  namaMenu: "Nama menu wajib diisi",
+  harga: "Harga per satuan harus bilangan bulat lebih dari 0",
   tanggal: "Tanggal ambil/antar wajib diisi",
   jam: "Jam wajib diisi dengan format HH:MM (contoh 09:30)",
   jamLuar: "Pesanan hanya diterima untuk jam 05.00 sampai 21.00",
@@ -28,6 +30,11 @@ export function validateLine(l: Line): string | null {
     const k = l.lontongPerPorsi ?? 0;
     if (!isInt(s) || !Number.isFinite(k) || s < 0 || k < 0 || s + k === 0) return MSG.slIsi;
     return null;
+  }
+  if (l.kind === "LAIN") {
+    if (!l.nama?.trim()) return MSG.namaMenu;
+    if (!isInt(l.harga ?? 0) || (l.harga ?? 0) < 1) return MSG.harga;
+    return isInt(l.qty) && l.qty >= 1 ? null : MSG.qty;
   }
   if (l.nominal != null) return l.nominal >= 1 ? null : MSG.nominal;
   return isInt(l.qty) && l.qty >= 1 ? null : MSG.qty;

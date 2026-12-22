@@ -1,9 +1,9 @@
 "use client";
 
 import { HARGA, NAMA_KIND, SL_PRESETS, rupiah } from "@/lib/menu";
-import { fmtNum, hargaPorsiLine, hargaSlPorsi, lineQty, lineTotal } from "@/lib/orders";
-import type { Line, Ukuran } from "@/lib/types";
-import { Field, IconClose, NumInput, Segmented, cx } from "./ui";
+import { fmtNum, hargaPorsiLine, hargaSlPorsi, lineQty, lineTotal, namaLine } from "@/lib/orders";
+import type { Line, Satuan, Ukuran } from "@/lib/types";
+import { Field, IconClose, NumInput, Segmented, cx, inputCls } from "./ui";
 
 export function LineEditor({
   line,
@@ -24,15 +24,17 @@ export function LineEditor({
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="font-judul text-[18px] font-bold">{NAMA_KIND[line.kind]}</span>
-          <span className="text-[13px] text-ink3">{line.kind}</span>
+          {line.kind !== "LAIN" && <span className="text-[13px] text-ink3">{line.kind}</span>}
         </div>
-        <button type="button" onClick={onRemove} aria-label={`Hapus ${NAMA_KIND[line.kind]}`} className="grid size-11 place-items-center rounded-full text-ink3 hover:bg-sunk hover:text-ink">
+        <button type="button" onClick={onRemove} aria-label={`Hapus ${namaLine(line)}`} className="grid size-11 place-items-center rounded-full text-ink3 hover:bg-sunk hover:text-ink">
           <IconClose />
         </button>
       </div>
 
       {line.kind === "SL" ? (
         <SlFields line={line} onChange={onChange} />
+      ) : line.kind === "LAIN" ? (
+        <LainFields line={line} invalid={!!error} onChange={onChange} />
       ) : (
         <div className="flex flex-col gap-3">
           <Segmented
@@ -66,6 +68,42 @@ export function LineEditor({
       {error && (
         <p role="alert" className="mt-2 text-xs font-medium text-ember-ink">
           {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Menu yang ditulis sendiri: nama, harga per satuan, jumlah, satuan. */
+function LainFields({ line, invalid, onChange }: { line: Line; invalid: boolean; onChange: (l: Line) => void }) {
+  const satuan: Satuan = line.satuan ?? "porsi";
+  const harga = line.harga ?? 0;
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label="Nama menu" htmlFor={`nm-${line.id}`}>
+        <input id={`nm-${line.id}`} className={inputCls} value={line.nama ?? ""} onChange={(e) => onChange({ ...line, nama: e.target.value })} aria-invalid={(invalid && !line.nama?.trim()) || undefined} placeholder="mis. Tahu bacem" maxLength={40} autoComplete="off" />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Harga satuan (Rp)" htmlFor={`hrg-${line.id}`}>
+          <NumInput id={`hrg-${line.id}`} value={harga} onChange={(n) => onChange({ ...line, harga: n })} invalid={invalid && !(harga > 0)} placeholder="0" step={500} />
+        </Field>
+        <Field label="Jumlah" htmlFor={`qty-${line.id}`}>
+          <NumInput id={`qty-${line.id}`} value={line.qty} onChange={(n) => onChange({ ...line, qty: n })} invalid={invalid && !(line.qty > 0)} placeholder="0" />
+        </Field>
+      </div>
+      <Segmented
+        label="Satuan"
+        value={satuan}
+        options={[
+          { value: "tusuk", label: "Tusuk" },
+          { value: "porsi", label: "Porsi" },
+          { value: "bungkus", label: "Bungkus" },
+        ]}
+        onChange={(v) => onChange({ ...line, satuan: v })}
+      />
+      {!invalid && lineTotal(line) > 0 && (
+        <p className="tabular text-sm text-ink2">
+          {line.qty} {satuan} x {rupiah(harga)} · <b className="text-ink">{rupiah(lineTotal(line))}</b>
         </p>
       )}
     </div>

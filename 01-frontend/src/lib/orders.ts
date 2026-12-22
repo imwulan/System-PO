@@ -1,6 +1,6 @@
 import { HARGA, NAMA_KIND, SL_PRESETS, rupiah } from "./menu";
 import { addDaysYmd, fmtHm, hmToMin, JAM_SESI, minutesUntil, wibInstant, ymdWib } from "./time";
-import type { Line, Order, OrderDraft, Production, Ukuran } from "./types";
+import type { Line, MenuLain, Order, OrderDraft, Production, Ukuran } from "./types";
 
 /** Angka dengan koma desimal Indonesia, maksimal 2 desimal (22,5). */
 export function fmtNum(n: number): string {
@@ -14,17 +14,21 @@ export const uid = (): string =>
 
 /* ---------- Hitung baris pesanan ---------- */
 
-const isNominal = (l: Line) => l.kind !== "SL" && l.nominal != null && l.nominal > 0;
+const isNominal = (l: Line) => l.kind !== "SL" && l.kind !== "LAIN" && l.nominal != null && l.nominal > 0;
 
-/** Jumlah tusuk/biji (SB/SK/L) atau porsi (SL). Pesanan nominal dibulatkan KE ATAS. */
+/** Nama yang tampil: nama ketikan sendiri untuk menu lain. */
+export const namaLine = (l: Line): string => (l.kind === "LAIN" ? l.nama?.trim() || NAMA_KIND.LAIN : NAMA_KIND[l.kind]);
+
+/** Jumlah tusuk/biji (SB/SK/SBT/SKT/L), porsi (SL), atau satuan menu lain. Pesanan nominal dibulatkan KE ATAS. */
 export function lineQty(l: Line): number {
-  if (l.kind === "SL") return l.qty;
+  if (l.kind === "SL" || l.kind === "LAIN") return l.qty;
   if (isNominal(l)) return Math.ceil((l.nominal as number) / HARGA[l.kind]);
   return l.qty;
 }
 
 export function lineTotal(l: Line): number {
   if (l.kind === "SL") return l.qty * hargaPorsiLine(l);
+  if (l.kind === "LAIN") return l.qty * (l.harga ?? 0);
   if (isNominal(l)) return l.nominal as number;
   return l.qty * HARGA[l.kind];
 }
@@ -55,6 +59,12 @@ export function lineProduction(l: Line): Production {
       return { besar: q, kecil: 0, lontong: 0 };
     case "SK":
       return { besar: 0, kecil: q, lontong: 0 };
+    case "SBT":
+      return { besar: 0, kecil: 0, lontong: 0, besarTanpaKulit: q };
+    case "SKT":
+      return { besar: 0, kecil: 0, lontong: 0, kecilTanpaKulit: q };
+    case "LAIN":
+      return { besar: 0, kecil: 0, lontong: 0, lain: [{ nama: namaLine(l), satuan: l.satuan ?? "porsi", qty: q }] };
     case "L":
       return { besar: 0, kecil: 0, lontong: q };
     case "SL": {
@@ -68,20 +78,45 @@ export function lineProduction(l: Line): Production {
   }
 }
 
-export function sumProduction(items: Line[]): Production {
-  return items.reduce<Production>(
-    (a, l) => {
-      const p = lineProduction(l);
-      return { besar: a.besar + p.besar, kecil: a.kecil + p.kecil, lontong: Math.round((a.lontong + p.lontong) * 100) / 100 };
-    },
-    { besar: 0, kecil: 0, lontong: 0 },
-  );
+/** Menu lain dijumlah hanya kalau nama DAN satuannya sama (huruf besar/kecil dan spasi diabaikan). */
+function gabungLain(a: MenuLain[], b: MenuLain[]): MenuLain[] {
+  const out = a.map((x) => ({ ...x }));
+  for (const x of b) {
+    const ada = out.find((y) => y.satuan === x.satuan && norm(y.nama) === norm(x.nama));
+    if (ada) ada.qty += x.qty;
+    else out.push({ ...x });
+  }
+  return out;
 }
 
-export function prodText(p: Production): string {
+function tambahProduksi(a: Production, b: Production): Production {
+  const r: Production = { besar: a.besar + b.besar, kecil: a.kecil + b.kecil, lontong: Math.round((a.lontong + b.lontong) * 100) / 100 };
+  const sbt = (a.besarTanpaKulit ?? 0) + (b.besarTanpaKulit ?? 0);
+  const skt = (a.kecilTanpaKulit ?? 0) + (b.kecilTanpaKulit ?? 0);
+  const lain = gabungLain(a.lain ?? [], b.lain ?? []);
+  if (sbt) r.besarTanpaKulit = sbt;
+  if (skt) r.kecilTanpaKulit = skt;
+  if (lain.length) r.lain = lain;
+  return r;
+}
+
+export function sumProduction(items: Line[]): Production {
+  return items.reduce<Production>((a, l) => tambahProduksi(a, lineProduction(l)), { besar: 0, kecil: 0, lontong: 0 });
+}
+
+/** Sate dan menu lain (tanpa lontong), satu bagian per baris rekap. */
+function bagianProduksi(p: Production): string[] {
   const parts: string[] = [];
   if (p.besar) parts.push(`SB ${p.besar}`);
   if (p.kecil) parts.push(`SK ${p.kecil}`);
+  if (p.besarTanpaKulit) parts.push(`SBT ${p.besarTanpaKulit}`);
+  if (p.kecilTanpaKulit) parts.push(`SKT ${p.kecilTanpaKulit}`);
+  for (const m of p.lain ?? []) parts.push(`${m.nama} ${m.qty} ${m.satuan}`);
+  return parts;
+}
+
+export function prodText(p: Production): string {
+  const parts = bagianProduksi(p);
   if (p.lontong) parts.push(`L ${fmtNum(p.lontong)}`);
   return parts.join(" · ") || "-";
 }
@@ -92,6 +127,7 @@ export function describeLine(l: Line): string {
   if (l.kind === "SL") {
     return `Sate lontong ${l.ukuran ?? "besar"} ${l.qty} porsi (${l.satePerPorsi ?? 0} sate + ${fmtNum(l.lontongPerPorsi ?? 0)} lontong, ${rupiah(hargaPorsiLine(l))}/porsi)`;
   }
+  if (l.kind === "LAIN") return `${namaLine(l)} ${q} ${l.satuan ?? "porsi"} (${rupiah(l.harga ?? 0)}/${l.satuan ?? "porsi"})`;
   if (isNominal(l)) {
     const unit = l.kind === "L" ? "lontong" : "tusuk";
     return `${NAMA_KIND[l.kind]} ${rupiah(l.nominal as number)} (sekitar ${q} ${unit})`;
@@ -103,6 +139,7 @@ export function describeLine(l: Line): string {
 export function shortLine(l: Line): string {
   const q = lineQty(l);
   if (l.kind === "SL") return `SL ${l.ukuran ?? "besar"} ${l.qty}`;
+  if (l.kind === "LAIN") return `${namaLine(l)} ${q} ${l.satuan ?? "porsi"}`;
   if (isNominal(l)) return `${l.kind} ≈${q}`;
   return `${l.kind} ${q}`;
 }
@@ -134,32 +171,27 @@ export function sesiLontong(jam: string): SesiLontong {
   return hmToMin(jam) <= hmToMin(JAM_SESI) ? "malam" : "pagi";
 }
 
-export interface RekapHari {
-  besar: number;
-  kecil: number;
-  lontong: number;
+export interface RekapHari extends Production {
   lontongMalam: number;
   lontongPagi: number;
 }
 
 export function rekapHari(list: Pick<Order, "items" | "jam">[]): RekapHari {
-  const r: RekapHari = { besar: 0, kecil: 0, lontong: 0, lontongMalam: 0, lontongPagi: 0 };
+  let malam = 0;
+  let pagi = 0;
   for (const o of list) {
     const p = sumProduction(o.items);
-    r.besar += p.besar;
-    r.kecil += p.kecil;
-    r.lontong += p.lontong;
-    if (sesiLontong(o.jam) === "malam") r.lontongMalam += p.lontong;
-    else r.lontongPagi += p.lontong;
+    if (sesiLontong(o.jam) === "malam") malam += p.lontong;
+    else pagi += p.lontong;
   }
   const f = (n: number) => Math.round(n * 100) / 100;
-  return { ...r, lontong: f(r.lontong), lontongMalam: f(r.lontongMalam), lontongPagi: f(r.lontongPagi) };
+  return { ...sumProduction(list.flatMap((o) => o.items)), lontongMalam: f(malam), lontongPagi: f(pagi) };
 }
 
 /** Teks ringkas untuk pengingat. Untuk H-1, lontong dijelaskan sebagai godokan malam ini / besok pagi. */
 export function rekapText(list: Pick<Order, "items" | "jam">[], h1 = false): string {
   const r = rekapHari(list);
-  const sate = [r.besar ? `SB ${r.besar}` : "", r.kecil ? `SK ${r.kecil}` : ""].filter(Boolean).join(" · ");
+  const sate = bagianProduksi(r).join(" · ");
   const lon =
     r.lontong > 0
       ? h1

@@ -15,6 +15,7 @@ function newLine(kind: Kind): Line {
     const p = SL_PRESETS[0];
     return { id: uid(), kind, qty: 1, ukuran: p.ukuran, hargaPorsi: p.harga, satePerPorsi: p.sate, lontongPerPorsi: p.lontong };
   }
+  if (kind === "LAIN") return { id: uid(), kind, qty: 0, nama: "", harga: 0, satuan: "porsi" };
   return { id: uid(), kind, qty: 0 };
 }
 
@@ -88,7 +89,8 @@ export function OrderForm({
     setSaving(true);
     setSaveErr(null);
     try {
-      await onSave({ ...d, nama: d.nama.trim(), jam: normHm(d.jam), pelaksana: d.pelaksana.trim(), alamat: d.alamat.trim() });
+      const items = d.items.map((l) => (l.kind === "LAIN" ? { ...l, nama: l.nama?.trim() } : l));
+      await onSave({ ...d, items, nama: d.nama.trim(), jam: normHm(d.jam), pelaksana: d.pelaksana.trim(), alamat: d.alamat.trim() });
     } catch (e) {
       setSaveErr(e instanceof Error ? e.message : "Gagal menyimpan");
       setSaving(false);
@@ -167,8 +169,8 @@ export function OrderForm({
         <CekNote pesan={cek("items")} />
         {/* daftar menu seperti papan harga di warung */}
         <div className="nota grid grid-cols-2 overflow-hidden" role="group" aria-label="Tambah item pesanan">
-          {(["SB", "SK", "L", "SL"] as Kind[]).map((k, i) => (
-            <button key={k} type="button" onClick={() => addLine(k)} className={cx("flex min-h-14 items-center gap-2 border-line-strong px-3 text-left hover:bg-sunk active:bg-sunk", i % 2 === 0 && "border-r border-dashed", i < 2 && "border-b border-dashed")} aria-label={`Tambah ${NAMA_KIND[k]}`} data-testid={`add-${k}`}>
+          {(["SB", "SK", "L", "SL", "SBT", "SKT"] as const).map((k, i) => (
+            <button key={k} type="button" onClick={() => addLine(k)} className={cx("flex min-h-14 items-center gap-2 border-line-strong px-3 text-left hover:bg-sunk active:bg-sunk", i % 2 === 0 && "border-r border-dashed", "border-b border-dashed")} aria-label={`Tambah ${NAMA_KIND[k]}`} data-testid={`add-${k}`}>
               <IconPlus className="size-4 shrink-0 text-ember" />
               <span className="min-w-0">
                 <span className="block text-[15px] font-bold leading-tight">
@@ -178,6 +180,13 @@ export function OrderForm({
               </span>
             </button>
           ))}
+          <button type="button" onClick={() => addLine("LAIN")} className="col-span-2 flex min-h-14 items-center gap-2 px-3 text-left hover:bg-sunk active:bg-sunk" data-testid="add-LAIN">
+            <IconPlus className="size-4 shrink-0 text-ember" />
+            <span className="min-w-0">
+              <span className="block text-[15px] font-bold leading-tight">Menu lain</span>
+              <span className="block text-[12px] text-ink3">tulis sendiri nama dan harganya</span>
+            </span>
+          </button>
         </div>
         {d.items.length === 0 && (
           <p className={cx("px-1 text-[14px]", show && errors.items ? "font-semibold text-ember-ink" : "text-ink3")} role={show && errors.items ? "alert" : undefined}>

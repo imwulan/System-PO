@@ -4,7 +4,7 @@ Aplikasi pencatat pesanan pre-order (PO) untuk Sate Beringin Pak Mail. Fokus: **
 
 ## Fitur
 - **Tempel chat WA**: tempel pesan pelanggan, formulir terisi, kolom yang ragu ditandai kuning "perlu dicek". Tidak ada yang tersimpan sebelum tekan Simpan.
-- Catat PO: nama, HP (opsional), pesanan **SB** sate besar (Rp1.800), **SK** sate kecil (Rp1.200), **L** lontong (Rp2.000), **SL** sate lontong (besar/kecil, paket 15rb = 7 sate + 1 lontong, 20rb = 10 + 1, kecil 10rb = 7 + 1, atau custom: isi jumlah sate dan lontong, harga dihitung otomatis).
+- Catat PO: nama, HP (opsional), pesanan **SB** sate besar (Rp1.800), **SK** sate kecil (Rp1.200), **L** lontong (Rp2.000), **SBT** sate besar tanpa kulit (Rp2.000), **SKT** sate kecil tanpa kulit (Rp1.400), **menu lain** (nama, harga, jumlah, satuan ditulis sendiri), **SL** sate lontong (besar/kecil, paket 15rb = 7 sate + 1 lontong, 20rb = 10 + 1, kecil 10rb = 7 + 1, atau custom: isi jumlah sate dan lontong, harga dihitung otomatis).
 - Pesan berdasarkan jumlah atau nominal (mis. Rp400.000 sate = sekitar 223 tusuk, dibulatkan ke atas).
 - Daftar PO urut tanggal dan jam ambil; tab Hari ini / Besok / Mendatang / Riwayat; cari nama/HP/alamat/nomor.
 - Lihat, ubah, batalkan, tandai selesai, aktifkan lagi.

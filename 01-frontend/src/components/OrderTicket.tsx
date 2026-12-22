@@ -65,7 +65,7 @@ export function OrderTicket({ order: o, now, onOpen }: { order: Order; now: Date
           <p className={cx("truncate text-[18px] font-bold leading-tight", coret)}>{o.nama}</p>
           <span className="tabular shrink-0 text-[12px] text-ink3">{o.nomor}</span>
         </div>
-        <p className="tabular mt-0.5 text-[16px] font-semibold">{o.items.map(shortLine).join(" · ")}</p>
+        <p className="tabular mt-0.5 break-words text-[16px] font-semibold">{o.items.map(shortLine).join(" · ")}</p>
         {aktif && (
           <p className="mt-0.5 flex items-start gap-1.5 text-[14px] leading-snug text-ink2">
             {o.cara === "antar" ? <IconBike className="mt-0.5 size-4 shrink-0" /> : <IconBag className="mt-0.5 size-4 shrink-0" />}

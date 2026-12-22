@@ -3,8 +3,8 @@
 ## Mencatat PO baru
 1. Tekan **Catat PO** (tombol oranye di kanan bawah).
 2. Isi **nama** (wajib) dan HP (boleh kosong).
-3. Pilih menu: **SB** sate besar, **SK** sate kecil, **L** lontong, **SL** sate lontong.
-   - SB/SK/L: isi **Jumlah**, atau pilih **Nominal (Rp)** kalau pembeli bilang "400 ribu sate". Aplikasi menghitung perkiraan tusuk (dibulatkan ke atas).
+3. Pilih menu: **SB** sate besar, **SK** sate kecil, **SBT** sate besar tanpa kulit (Rp2.000), **SKT** sate kecil tanpa kulit (Rp1.400), **L** lontong, **SL** sate lontong. Menu di luar itu: tekan **+ Menu lain**, tulis nama, harga per satuan, jumlah, dan satuannya (tusuk/porsi/bungkus). SBT, SKT, dan menu lain tampil sendiri-sendiri di rekap; menu lain tidak dihitung sebagai lontong.
+   - SB/SK/SBT/SKT/L: isi **Jumlah**, atau pilih **Nominal (Rp)** kalau pembeli bilang "400 ribu sate". Aplikasi menghitung perkiraan tusuk (dibulatkan ke atas).
    - SL: pilih Sate besar/kecil, lalu paket (Rp15.000 / Rp20.000 untuk besar, Rp10.000 untuk kecil).
      Kalau pembeli mau isi lain (**custom**), cukup ubah **Sate per porsi** dan **Lontong per porsi** (lontong boleh pecahan, mis. 1,5). Harga tidak diketik: aplikasi menghitung sendiri, sate besar Rp1.800 atau sate kecil Rp1.200 per tusuk, ditambah lontong Rp2.000. Contoh: 5 sate besar + 1,5 lontong = Rp12.000 per porsi.
      Isi yang sama persis dengan paket tetap memakai harga paket (7 sate besar + 1 lontong = Rp15.000).

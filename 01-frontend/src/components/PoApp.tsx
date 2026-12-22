@@ -183,7 +183,10 @@ function PoMain({ onLogout }: { onLogout?: () => void }) {
                   <ul>
                     <Baris label="Sate besar (SB)" n={rk.besar} satuan="tusuk" />
                     <Baris label="Sate kecil (SK)" n={rk.kecil} satuan="tusuk" />
+                    <Baris label="Sate besar tanpa kulit (SBT)" n={rk.besarTanpaKulit ?? 0} satuan="tusuk" />
+                    <Baris label="Sate kecil tanpa kulit (SKT)" n={rk.kecilTanpaKulit ?? 0} satuan="tusuk" />
                     <Baris label="Lontong" n={rk.lontong} satuan="biji" />
+                    {rk.lain?.map((m) => <Baris key={`${m.nama}|${m.satuan}`} label={m.nama} n={m.qty} satuan={m.satuan} />)}
                   </ul>
                   {rk.lontong > 0 && (
                     <p className="text-[13px] leading-[30px] text-ink2">
@@ -245,10 +248,10 @@ function Baris({ label, n, satuan }: { label: string; n: number; satuan: string 
   if (!n) return null;
   return (
     <li className="flex items-baseline gap-2">
-      <span>{label}</span>
+      <span className="min-w-0 break-words">{label}</span>
       <span className="titik" aria-hidden />
       <span className="font-tulis text-[22px] leading-[30px]">{fmtNum(n)}</span>
-      <span className="w-10 text-[13px] text-ink3">{satuan}</span>
+      <span className={cx("text-[13px] text-ink3", satuan === "bungkus" ? "min-w-10" : "w-10")}>{satuan}</span>
     </li>
   );
 }

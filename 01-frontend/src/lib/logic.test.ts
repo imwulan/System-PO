@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fmtNum, rekapHari, rekapText, sesiLontong, lineQty, lineTotal, sumProduction, orderTotal, dibayar, sisaBayar, sortOrders, findDuplicates, emptyDraft, satePerPorsiFromHarga, hargaSlPorsi, describeLine, tabOf, nextNomor } from "./orders";
+import { fmtNum, rekapHari, rekapText, sesiLontong, lineQty, lineTotal, sumProduction, orderTotal, dibayar, sisaBayar, sortOrders, findDuplicates, emptyDraft, prodText, shortLine, sumOrdersProduction, satePerPorsiFromHarga, hargaSlPorsi, describeLine, tabOf, nextNomor } from "./orders";
 import { validateDraft, hasErrors, validateLine } from "./validate";
 import { buildEvents, dueEvents, inAppReminders } from "./reminders";
 import { wibInstant, ymdWib, addDaysYmd } from "./time";
 import { rupiah } from "./menu";
+import { draftToRow, rowToOrder, type OrderRow } from "./data/mapping";
 import type { Line, Order } from "./types";
 
 const L = (o: Partial<Line> & Pick<Line, "kind">): Line => ({ id: Math.random().toString(36).slice(2), qty: 0, ...o });
@@ -219,4 +220,71 @@ test("pengingat H-1 memuat rekap lontong per sesi", () => {
   const a = mk({ nomor: "PO-001", tanggal: "2026-12-19", jam: "07:00", items: [L({ kind: "L", qty: 12 })] });
   const e = buildEvents([a]).find((x) => x.kind === "h1")!;
   assert.ok(e.body.includes("godok malam ini 12"), e.body);
+});
+
+const lain = (nama: string, harga: number, qty: number, satuan: Line["satuan"] = "porsi") => L({ kind: "LAIN", nama, harga, qty, satuan });
+
+test("SBT Rp2.000 dan SKT Rp1.400, jumlah atau nominal (dibulatkan ke atas)", () => {
+  assert.equal(lineTotal(L({ kind: "SBT", qty: 100 })), 200000);
+  assert.equal(lineTotal(L({ kind: "SKT", qty: 100 })), 140000);
+  assert.equal(lineQty(L({ kind: "SBT", nominal: 25000 })), 13); // 12,5
+  assert.equal(lineQty(L({ kind: "SKT", nominal: 100000 })), 72); // 71,4
+  assert.equal(lineTotal(L({ kind: "SKT", nominal: 100000 })), 100000);
+  assert.equal(describeLine(L({ kind: "SBT", qty: 10 })), "Sate besar tanpa kulit 10");
+  assert.equal(shortLine(L({ kind: "SKT", nominal: 100000 })), "SKT ≈72");
+});
+
+test("menu lain: total = jumlah x harga, tampil dengan namanya", () => {
+  const l = lain("Tahu bacem", 3500, 4, "bungkus");
+  assert.equal(lineTotal(l), 14000);
+  assert.equal(describeLine(l), "Tahu bacem 4 bungkus (Rp3.500/bungkus)");
+  assert.equal(shortLine(l), "Tahu bacem 4 bungkus");
+  assert.equal(orderTotal({ items: [l, lain("Es teh", 3000, 2), L({ kind: "SB", qty: 1 })], biayaPacking: 1000 }), 22800);
+});
+
+test("menu lain: nama, harga, dan jumlah divalidasi", () => {
+  assert.equal(validateLine(lain("Tahu", 3000, 2)), null);
+  assert.ok(validateLine(lain("  ", 3000, 2)));
+  assert.ok(validateLine(lain("Tahu", 0, 2)));
+  assert.ok(validateLine(lain("Tahu", -1000, 2)));
+  assert.ok(validateLine(lain("Tahu", 2500.5, 2)));
+  assert.ok(validateLine(lain("Tahu", 3000, 0)));
+  assert.ok(validateLine(lain("Tahu", 3000, 1.5)));
+});
+
+test("rekap: SBT, SKT, dan tiap menu lain berdiri sendiri, bukan lontong", () => {
+  const a = mk({ nomor: "PO-001", jam: "07:00", items: [L({ kind: "SB", qty: 10 }), L({ kind: "SBT", qty: 5 }), L({ kind: "SK", qty: 8 }), L({ kind: "SKT", qty: 4 }), lain("Tahu bacem", 3000, 2), lain("Lontong sayur", 8000, 3)] });
+  const b = mk({ nomor: "PO-002", jam: "14:00", items: [L({ kind: "SBT", qty: 1 }), lain(" tahu  bacem ", 3000, 5), lain("Tahu bacem", 1000, 7, "tusuk")] });
+  assert.deepEqual(rekapHari([a, b]), {
+    besar: 10,
+    kecil: 8,
+    lontong: 0,
+    besarTanpaKulit: 6,
+    kecilTanpaKulit: 4,
+    lain: [
+      { nama: "Tahu bacem", satuan: "porsi", qty: 7 },
+      { nama: "Lontong sayur", satuan: "porsi", qty: 3 },
+      { nama: "Tahu bacem", satuan: "tusuk", qty: 7 },
+    ],
+    lontongMalam: 0,
+    lontongPagi: 0,
+  });
+  const teks = "SB 10 · SK 8 · SBT 6 · SKT 4 · Tahu bacem 7 porsi · Lontong sayur 3 porsi · Tahu bacem 7 tusuk";
+  assert.equal(rekapText([a, b]), teks);
+  assert.equal(prodText(sumOrdersProduction([a, b])), teks);
+  assert.equal(a.items[4].qty, 2, "menjumlah tidak mengubah data PO");
+});
+
+test("pengingat memuat SBT, SKT, dan menu lain", () => {
+  const o = mk({ nomor: "PO-001", tanggal: "2026-12-19", jam: "07:00", items: [L({ kind: "SBT", qty: 12 }), L({ kind: "SKT", qty: 3 }), lain("Es teh", 3000, 2, "bungkus")] });
+  for (const e of buildEvents([o])) assert.ok(e.body.includes("SBT 12 · SKT 3 · Es teh 2 bungkus"), `${e.kind}: ${e.body}`);
+});
+
+test("menu baru dan PO lama utuh lewat jsonb items", () => {
+  const lama: Line[] = [{ id: "a", kind: "SB", qty: 10 }, { id: "b", kind: "SK", qty: 10 }, { id: "c", kind: "L", qty: 2 }];
+  assert.equal(orderTotal({ items: lama, biayaPacking: 0 }), 34000);
+  assert.deepEqual(sumProduction(lama), { besar: 10, kecil: 10, lontong: 2 });
+  const d = { ...emptyDraft("2026-12-18", "Ulan"), nama: "Budi Fiktif", jam: "09:00", items: [...lama, lain("Tahu bacem", 3500, 4)] };
+  const row = { ...JSON.parse(JSON.stringify(draftToRow(d))), id: "x", seq: 1, status: "aktif", created_at: "", updated_at: "" } as OrderRow;
+  assert.deepEqual(rowToOrder(row).items, d.items);
 });
