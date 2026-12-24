@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { rupiah, wadahLabel } from "@/lib/menu";
-import { describeLine, dibayar, menitLagi, orderSubtotal, orderTotal, sesiLontong, sisaBayar, sumProduction, prodText } from "@/lib/orders";
+import { describeLine, dibayar, keteranganAmbil, menitLagi, orderSubtotal, orderTotal, sesiLontong, sisaBayar, sumProduction, prodText } from "@/lib/orders";
 import { fmtDay, fmtHm } from "@/lib/time";
 import type { Order, Status } from "@/lib/types";
 import { payBadge } from "./OrderTicket";
@@ -122,7 +122,7 @@ export function OrderDetail({
             <p className="text-[15px] text-ink2">Diantar oleh {o.pelaksana}</p>
           </>
         ) : (
-          <p className="text-[16px]">{o.pelaksana ? `Diambil ${o.pelaksana}` : "Diambil pemesan sendiri"}</p>
+          <p className="text-[16px]">{keteranganAmbil(o)}</p>
         )}
         {o.hp ? (
           <div className="mt-2 flex flex-wrap gap-2">

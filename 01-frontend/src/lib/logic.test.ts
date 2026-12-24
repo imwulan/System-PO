@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fmtNum, rekapHari, rekapText, sesiLontong, lineQty, lineTotal, sumProduction, orderTotal, dibayar, sisaBayar, sortOrders, findDuplicates, emptyDraft, prodText, shortLine, sumOrdersProduction, satePerPorsiFromHarga, hargaSlPorsi, describeLine, tabOf, nextNomor } from "./orders";
+import { fmtNum, rekapHari, rekapText, sesiLontong, lineQty, lineTotal, sumProduction, orderTotal, dibayar, sisaBayar, sortOrders, findDuplicates, emptyDraft, keteranganAmbil, prodText, shortLine, sumOrdersProduction, satePerPorsiFromHarga, hargaSlPorsi, describeLine, tabOf, nextNomor } from "./orders";
 import { validateDraft, hasErrors, validateLine } from "./validate";
 import { buildEvents, dueEvents, inAppReminders } from "./reminders";
 import { wibInstant, ymdWib, addDaysYmd } from "./time";
@@ -287,4 +287,10 @@ test("menu baru dan PO lama utuh lewat jsonb items", () => {
   const d = { ...emptyDraft("2026-12-18", "Ulan"), nama: "Budi Fiktif", jam: "09:00", items: [...lama, lain("Tahu bacem", 3500, 4)] };
   const row = { ...JSON.parse(JSON.stringify(draftToRow(d))), id: "x", seq: 1, status: "aktif", created_at: "", updated_at: "" } as OrderRow;
   assert.deepEqual(rowToOrder(row).items, d.items);
+});
+
+test("detail PO diambil: siapa dan di mana", () => {
+  assert.equal(keteranganAmbil({ pelaksana: "", lokasiAmbil: "rumah" }), "Diambil pemesan sendiri, di rumah");
+  assert.equal(keteranganAmbil({ pelaksana: "", lokasiAmbil: "warung" }), "Diambil pemesan sendiri, di warung");
+  assert.equal(keteranganAmbil({ pelaksana: "Sopir Fiktif", lokasiAmbil: "rumah" }), "Diambil Sopir Fiktif, di rumah");
 });

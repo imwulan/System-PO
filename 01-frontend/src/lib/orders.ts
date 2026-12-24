@@ -144,6 +144,11 @@ export function shortLine(l: Line): string {
   return `${l.kind} ${q}`;
 }
 
+/** Siapa yang ambil dan di mana (PO "Diambil"), untuk detail PO. */
+export function keteranganAmbil(o: Pick<OrderDraft, "pelaksana" | "lokasiAmbil">): string {
+  return `Diambil ${o.pelaksana || "pemesan sendiri"}, di ${o.lokasiAmbil === "rumah" ? "rumah" : "warung"}`;
+}
+
 /* ---------- Hitung pesanan ---------- */
 
 export function orderSubtotal(o: Pick<OrderDraft, "items">): number {
